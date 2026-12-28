@@ -148,3 +148,8 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 ## 📜 License
 
 UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+
+## Nuvio Stream Filter Patch
+- URL: https://github.com/radoyankov/nuvio-source-filter
+- One-tap link: https://morphe.software/add-source?github=radoyankov/nuvio-source-filter
+
