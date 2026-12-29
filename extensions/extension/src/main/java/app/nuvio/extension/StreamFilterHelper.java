@@ -1,12 +1,13 @@
 package app.nuvio.extension;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.TransitionDrawable;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -14,6 +15,8 @@ import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
 import android.widget.EditText;
@@ -357,7 +360,7 @@ public final class StreamFilterHelper {
         root.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(activity, 20);
         root.setPadding(pad, dp(activity, 14), pad, dp(activity, 10));
-        root.setBackgroundColor(Color.parseColor("#14171D"));
+
 
         // Resolution section
         root.addView(sectionLabel(activity, "Resolution"));
@@ -413,16 +416,16 @@ public final class StreamFilterHelper {
         kwInput.setInputType(InputType.TYPE_CLASS_TEXT);
         kwInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
         kwInput.setHint("e.g. HEVC, REMUX, ATMOS");
-        kwInput.setHintTextColor(Color.parseColor("#8A92A0"));
+        kwInput.setHintTextColor(Color.parseColor("#969CA3"));
         kwInput.setTextColor(Color.WHITE);
         kwInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         kwInput.setText(keyword);
         kwInput.setSelection(kwInput.getText().length());
         kwInput.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
         GradientDrawable inputBg = new GradientDrawable();
-        inputBg.setColor(Color.parseColor("#222732"));
+        inputBg.setColor(Color.parseColor("#222222"));
         inputBg.setCornerRadius(dp(activity, 10));
-        inputBg.setStroke(dp(activity, 1), Color.parseColor("#343C4A"));
+        inputBg.setStroke(dp(activity, 1), Color.parseColor("#252A2A"));
         kwInput.setBackground(inputBg);
         kwInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -447,19 +450,34 @@ public final class StreamFilterHelper {
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(root);
 
-        final AlertDialog dialog = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
-                .setTitle("Filter Streams")
-                .setView(scroll)
-                .setNeutralButton("Reset", (d, which) -> {
-                    selectedResolution = Resolution.ALL;
-                    selectedMaxSize = MaxSize.UNLIMITED;
-                    selectedHdr = HdrMode.ANY;
-                    keyword = "";
-                    applyChanges(activity);
-                    Toast.makeText(activity, "Stream filters reset", Toast.LENGTH_SHORT).show();
-                })
-                .setNegativeButton("Cancel", null)
-                .create();
+        final Dialog dialog = new Dialog(activity);
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+        TextView title = new TextView(activity);
+        title.setText("Filter Streams");
+        title.setTextColor(Color.parseColor("#F5F7F8"));
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 20);
+        title.setTypeface(Typeface.DEFAULT_BOLD);
+        title.setPadding(0, dp(activity, 8), 0, 0);
+        root.addView(title, 0);
+
+        LinearLayout actions = new LinearLayout(activity);
+        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+        actions.setPadding(0, dp(activity, 12), 0, 0);
+        Button reset = chipButton(activity, "Reset");
+        reset.setOnClickListener(v -> {
+            selectedResolution = Resolution.ALL;
+            selectedMaxSize = MaxSize.UNLIMITED;
+            selectedHdr = HdrMode.ANY;
+            keyword = "";
+            applyChanges(activity);
+            dialog.dismiss();
+        });
+        Button done = chipButton(activity, "Done");
+        done.setOnClickListener(v -> dialog.dismiss());
+        actions.addView(reset);
+        actions.addView(done);
+        root.addView(actions);
+        dialog.setContentView(scroll);
 
         kwInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId == EditorInfo.IME_ACTION_DONE) {
@@ -468,14 +486,21 @@ public final class StreamFilterHelper {
             }
             return false;
         });
-
+        Window window = dialog.getWindow();
+        if (window != null) {
+            GradientDrawable sheet = new GradientDrawable();
+            sheet.setColor(Color.parseColor("#1A1A1A"));
+            float radius = dp(activity, 28);
+            sheet.setCornerRadii(new float[] { radius, radius, radius, radius, 0, 0, 0, 0 });
+            window.setBackgroundDrawable(sheet);
+            window.setGravity(Gravity.BOTTOM);
+            window.setWindowAnimations(android.R.style.Animation_InputMethod);
+            window.setDimAmount(0.55f);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
         dialog.show();
-        if (dialog.getWindow() != null) {
-            GradientDrawable dialogBg = new GradientDrawable();
-            dialogBg.setColor(Color.parseColor("#14171D"));
-            dialogBg.setCornerRadius(dp(activity, 18));
-            dialogBg.setStroke(dp(activity, 1), Color.parseColor("#2B3240"));
-            dialog.getWindow().setBackgroundDrawable(dialogBg);
+        if (window != null) {
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         }
     }
 
@@ -532,21 +557,31 @@ public final class StreamFilterHelper {
             GradientDrawable bg = new GradientDrawable();
             bg.setCornerRadius(dp(btn.getContext(), 17));
             if (active) {
-                bg.setColor(Color.parseColor("#E5E9F0"));
+                bg.setColor(Color.parseColor("#F5F5F5"));
                 btn.setTextColor(Color.parseColor("#0D1016"));
             } else {
-                bg.setColor(Color.parseColor("#222732"));
-                bg.setStroke(dp(btn.getContext(), 1), Color.parseColor("#343C4A"));
-                btn.setTextColor(Color.parseColor("#D8DEE9"));
+                bg.setColor(Color.parseColor("#222222"));
+                bg.setStroke(dp(btn.getContext(), 1), Color.parseColor("#252A2A"));
+                btn.setTextColor(Color.parseColor("#F5F7F8"));
             }
-            btn.setBackground(bg);
+            android.graphics.drawable.Drawable previous = btn.getBackground();
+            if (previous != null && previous.getConstantState() != null) {
+                TransitionDrawable transition = new TransitionDrawable(new android.graphics.drawable.Drawable[] {
+                        previous.getConstantState().newDrawable(), bg
+                });
+                transition.setCrossFadeEnabled(true);
+                btn.setBackground(transition);
+                transition.startTransition(180);
+            } else {
+                btn.setBackground(bg);
+            }
         }
     }
 
     private static TextView sectionLabel(Context ctx, String text) {
         TextView tv = new TextView(ctx);
         tv.setText(text);
-        tv.setTextColor(Color.parseColor("#9AA4B2"));
+        tv.setTextColor(Color.parseColor("#969CA3"));
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
@@ -559,6 +594,7 @@ public final class StreamFilterHelper {
 
     private static Button chipButton(Context ctx, String text) {
         Button btn = new Button(ctx);
+        btn.setBackgroundTintList(null);
         btn.setAllCaps(false);
         btn.setText(text);
         btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);

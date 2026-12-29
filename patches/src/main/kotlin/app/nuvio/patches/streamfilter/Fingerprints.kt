@@ -105,3 +105,8 @@ internal object PartyRouteToStringFingerprint : Fingerprint(
         string("PartyRoute(code="),
     ),
 )
+
+internal object StreamSourceChipFingerprint : Fingerprint(
+    returnType = "V",
+    filters = listOf(string("filter_chip_scale")),
+)
