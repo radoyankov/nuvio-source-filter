@@ -1,3 +1,9 @@
+## [1.2.0](https://github.com/radoyankov/nuvio-source-filter/compare/v1.1.1...v1.2.0) (2026-12-29)
+
+### ✨ New Features
+
+* add filter icon before source refresh chip ([9a233e3](https://github.com/radoyankov/nuvio-source-filter/commit/9a233e38b4e976dffc18eb5b96fb7b1caf441aac))
+
 ## [1.1.1](https://github.com/radoyankov/nuvio-source-filter/compare/v1.1.0...v1.1.1) (2026-12-29)
 
 ### 🐛 Bug Fixes
