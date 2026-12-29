@@ -1,6 +1,6 @@
 # Patches
 
-> Generated from `patches-list.json` — **v1.0.0** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
+> Generated from `patches-list.json` — **v1.1.0** (`main`) · **1 patch** across **1 app** · back to [README](README.md)
 
 ---
 
@@ -10,6 +10,6 @@
 
 | Patch | Details |
 |---|---|
-| **Stream filter** | Adds on-the-fly resolution, max file size, HDR/SDR, cached debrid, and keyword filtering to the stream selection screen. |
+| **Stream filter** | Adds on-the-fly resolution, max file size, HDR/SDR, and keyword filtering to the stream selection screen. |
 
 ---
