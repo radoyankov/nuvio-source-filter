@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/radoyankov/nuvio-source-filter/compare/v1.2.0...v1.2.1) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* size filter sheet controls and match Nuvio colors ([554327e](https://github.com/radoyankov/nuvio-source-filter/commit/554327ee2b8e182307fdffc7eb0215883686eb83))
+
 ## [1.2.0](https://github.com/radoyankov/nuvio-source-filter/compare/v1.1.1...v1.2.0) (2026-12-29)
 
 ### ✨ New Features
