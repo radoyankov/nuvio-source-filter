@@ -18,7 +18,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 /**
- * Displays a floating Filter pill button directly below the addon sources row on Nuvio's
+ * Displays a floating Filter pill button in the top bar on Nuvio's
  * StreamsScreen, without modifying Compose compiler output.
  */
 @SuppressWarnings("unused")
@@ -130,10 +130,10 @@ public final class StreamFilterOverlay {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(activity, 34),
-                Gravity.TOP | Gravity.START
+                Gravity.TOP | Gravity.RIGHT
         );
-        lp.leftMargin = dp(activity, 16);
-        lp.topMargin = dp(activity, 250);
+        lp.rightMargin = dp(activity, 16);
+        lp.topMargin = dp(activity, 11);
         content.addView(pill, lp);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
@@ -188,7 +188,7 @@ public final class StreamFilterOverlay {
                 topInset = activity.getResources().getDimensionPixelSize(resId);
             }
         }
-        int newTop = topInset + dp(activity, 250);
+        int newTop = topInset + dp(activity, 11);
         if (lp.topMargin != newTop) {
             lp.topMargin = newTop;
             pill.setLayoutParams(lp);
