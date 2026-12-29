@@ -10,17 +10,16 @@ plugins {
     alias(libs.plugins.animalsniffer)
 }
 
-group = "app.template"
+group = "app.nuvio"
 
 patches {
-    // TODO: Update this section with your project details.
     about {
-        name = "UserXYZ Patches"
-        description = "Patches for apps I like"
-        source = "git@github.com:UserXYZ/morphe-patches.git"
-        author = "Awesome dev"
+        name = "Nuvio Source Filter Patches"
+        description = "Morphe patches for Nuvio Mobile"
+        source = "https://github.com/radoyankov/nuvio-source-filter"
+        author = "radoyankov"
         contact = "na"
-        website = "na"
+        website = "https://github.com/radoyankov/nuvio-source-filter"
         license = "GPLv3"
     }
 }
