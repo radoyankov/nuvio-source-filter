@@ -1,3 +1,10 @@
+## [1.1.1](https://github.com/radoyankov/nuvio-source-filter/compare/v1.1.0...v1.1.1) (2026-12-29)
+
+### 🐛 Bug Fixes
+
+* align stream filter button with top bar ([238e08e](https://github.com/radoyankov/nuvio-source-filter/commit/238e08eeb42bf9d2fd5b8f15415a6b7fe19cc4eb))
+* anchor filter button to window top ([08065a5](https://github.com/radoyankov/nuvio-source-filter/commit/08065a5d51a3e1879f1202806e5a03b8d04b62e5))
+
 ## [1.1.0](https://github.com/radoyankov/nuvio-source-filter/compare/v1.0.0...v1.1.0) (2026-12-29)
 
 ### ✨ New Features
