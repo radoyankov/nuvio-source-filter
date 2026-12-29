@@ -50,7 +50,7 @@ private fun ClassDef.findSingleInstanceFieldOfType(type: String, label: String):
 @Suppress("unused")
 val streamFilterPatch = patch(
     name = "Stream filter",
-    description = "Adds on-the-fly resolution, max file size, HDR/SDR, cached debrid, and keyword filtering to the stream selection screen.",
+    description = "Adds on-the-fly resolution, max file size, HDR/SDR, and keyword filtering to the stream selection screen.",
     default = true,
 ) {
     compatibleWith(COMPATIBILITY_NUVIO)

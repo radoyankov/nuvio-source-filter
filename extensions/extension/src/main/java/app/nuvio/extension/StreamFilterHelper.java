@@ -7,13 +7,15 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.inputmethod.EditorInfo;
 import android.widget.Button;
-import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -33,7 +35,6 @@ public final class StreamFilterHelper {
     private static final String KEY_RESOLUTION = "resolution";
     private static final String KEY_MAX_SIZE = "max_size";
     private static final String KEY_HDR = "hdr";
-    private static final String KEY_CACHED_ONLY = "cached_only";
     private static final String KEY_KEYWORD = "keyword";
 
     private static final Pattern SIZE_PATTERN = Pattern.compile(
@@ -97,7 +98,6 @@ public final class StreamFilterHelper {
     private static volatile Resolution selectedResolution = Resolution.ALL;
     private static volatile MaxSize selectedMaxSize = MaxSize.UNLIMITED;
     private static volatile HdrMode selectedHdr = HdrMode.ANY;
-    private static volatile boolean cachedOnly = false;
     private static volatile String keyword = "";
 
     private static volatile int lastTotalCount = -1;
@@ -127,7 +127,6 @@ public final class StreamFilterHelper {
             selectedResolution = enumOrDefault(Resolution.values(), prefs.getString(KEY_RESOLUTION, null), Resolution.ALL);
             selectedMaxSize = enumOrDefault(MaxSize.values(), prefs.getString(KEY_MAX_SIZE, null), MaxSize.UNLIMITED);
             selectedHdr = enumOrDefault(HdrMode.values(), prefs.getString(KEY_HDR, null), HdrMode.ANY);
-            cachedOnly = prefs.getBoolean(KEY_CACHED_ONLY, false);
             String savedKeyword = prefs.getString(KEY_KEYWORD, "");
             keyword = savedKeyword == null ? "" : savedKeyword.trim();
             prefsLoaded = true;
@@ -144,7 +143,6 @@ public final class StreamFilterHelper {
                 .putString(KEY_RESOLUTION, selectedResolution.name())
                 .putString(KEY_MAX_SIZE, selectedMaxSize.name())
                 .putString(KEY_HDR, selectedHdr.name())
-                .putBoolean(KEY_CACHED_ONLY, cachedOnly)
                 .putString(KEY_KEYWORD, keyword)
                 .apply();
     }
@@ -165,7 +163,6 @@ public final class StreamFilterHelper {
         return selectedResolution != Resolution.ALL
                 || selectedMaxSize != MaxSize.UNLIMITED
                 || selectedHdr != HdrMode.ANY
-                || cachedOnly
                 || (keyword != null && !keyword.isEmpty());
     }
 
@@ -174,7 +171,6 @@ public final class StreamFilterHelper {
         if (selectedResolution != Resolution.ALL) count++;
         if (selectedMaxSize != MaxSize.UNLIMITED) count++;
         if (selectedHdr != HdrMode.ANY) count++;
-        if (cachedOnly) count++;
         if (keyword != null && !keyword.isEmpty()) count++;
         return count;
     }
@@ -184,38 +180,7 @@ public final class StreamFilterHelper {
         if (active == 0) {
             return "Filter";
         }
-        StringBuilder sb = new StringBuilder();
-        if (selectedResolution != Resolution.ALL) {
-            switch (selectedResolution) {
-                case UHD_4K:
-                    sb.append("4K");
-                    break;
-                case FHD_1080P:
-                    sb.append("1080p");
-                    break;
-                case HD_720P:
-                    sb.append("720p");
-                    break;
-                case SD_480P:
-                    sb.append("480p");
-                    break;
-                default:
-                    break;
-            }
-        }
-        if (selectedMaxSize != MaxSize.UNLIMITED) {
-            if (sb.length() > 0) sb.append(" · ");
-            sb.append(selectedMaxSize.label);
-        }
-        if (sb.length() == 0) {
-            sb.append("Filter (").append(active).append(")");
-        } else if (active > (selectedResolution != Resolution.ALL ? 1 : 0) + (selectedMaxSize != MaxSize.UNLIMITED ? 1 : 0)) {
-            sb.append(" +").append(active - (selectedResolution != Resolution.ALL ? 1 : 0) - (selectedMaxSize != MaxSize.UNLIMITED ? 1 : 0));
-        }
-        if (lastTotalCount >= 0 && lastKeptCount >= 0) {
-            sb.append(" (").append(lastKeptCount).append("/").append(lastTotalCount).append(")");
-        }
-        return sb.toString();
+        return "Filter(" + active + ")";
     }
 
     /**
@@ -336,10 +301,6 @@ public final class StreamFilterHelper {
             if (selectedHdr == HdrMode.SDR_ONLY && isHdr) return false;
         }
 
-        if (cachedOnly && !item.patch_isCachedDebrid()) {
-            return false;
-        }
-
         String kw = keyword;
         if (kw != null && !kw.isEmpty()) {
             String lower = text.toLowerCase(Locale.ROOT);
@@ -380,16 +341,17 @@ public final class StreamFilterHelper {
         return largest;
     }
 
+    private static void applyChanges(Context context) {
+        savePrefs(context);
+        triggerRefresh();
+        StreamFilterOverlay.refreshPillLabel();
+    }
+
     public static void showFilterDialog(final Activity activity) {
         if (activity == null || activity.isFinishing()) {
             return;
         }
         loadPrefs(activity);
-
-        final Resolution[] draftRes = {selectedResolution};
-        final MaxSize[] draftSize = {selectedMaxSize};
-        final HdrMode[] draftHdr = {selectedHdr};
-        final boolean[] draftCached = {cachedOnly};
 
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
@@ -400,14 +362,15 @@ public final class StreamFilterHelper {
         // Resolution section
         root.addView(sectionLabel(activity, "Resolution"));
         final Button[] resButtons = new Button[Resolution.values().length];
-        root.addView(buildChipRow(activity, Resolution.values(), draftRes[0], resButtons,
+        root.addView(buildChipRow(activity, Resolution.values(), selectedResolution, resButtons,
                 r -> {
-                    draftRes[0] = r;
-                    styleChipSelection(resButtons, Resolution.values(), draftRes[0]);
+                    selectedResolution = r;
+                    styleChipSelection(resButtons, Resolution.values(), selectedResolution);
+                    applyChanges(activity);
                 }));
 
-        // Max file size section
-        root.addView(sectionLabel(activity, "Max File Size"));
+        // Size section
+        root.addView(sectionLabel(activity, "Size"));
         final Button[] sizeButtons = new Button[MaxSize.values().length];
         LinearLayout sizeRow1 = new LinearLayout(activity);
         sizeRow1.setOrientation(LinearLayout.HORIZONTAL);
@@ -419,8 +382,9 @@ public final class StreamFilterHelper {
             Button btn = chipButton(activity, s.label);
             sizeButtons[i] = btn;
             btn.setOnClickListener(v -> {
-                draftSize[0] = s;
-                styleChipSelection(sizeButtons, allSizes, draftSize[0]);
+                selectedMaxSize = s;
+                styleChipSelection(sizeButtons, allSizes, selectedMaxSize);
+                applyChanges(activity);
             });
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, dp(activity, 34));
@@ -428,82 +392,82 @@ public final class StreamFilterHelper {
             btn.setLayoutParams(lp);
             (i < 4 ? sizeRow1 : sizeRow2).addView(btn);
         }
-        styleChipSelection(sizeButtons, allSizes, draftSize[0]);
+        styleChipSelection(sizeButtons, allSizes, selectedMaxSize);
         root.addView(sizeRow1);
         root.addView(sizeRow2);
 
         // HDR section
-        root.addView(sectionLabel(activity, "Dynamic Range"));
+        root.addView(sectionLabel(activity, "HDR"));
         final Button[] hdrButtons = new Button[HdrMode.values().length];
-        root.addView(buildChipRow(activity, HdrMode.values(), draftHdr[0], hdrButtons,
+        root.addView(buildChipRow(activity, HdrMode.values(), selectedHdr, hdrButtons,
                 h -> {
-                    draftHdr[0] = h;
-                    styleChipSelection(hdrButtons, HdrMode.values(), draftHdr[0]);
+                    selectedHdr = h;
+                    styleChipSelection(hdrButtons, HdrMode.values(), selectedHdr);
+                    applyChanges(activity);
                 }));
 
-        // Cached debrid toggle
-        CheckBox cachedCheck = new CheckBox(activity);
-        cachedCheck.setText("Cached debrid streams only");
-        cachedCheck.setTextColor(Color.WHITE);
-        cachedCheck.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-        cachedCheck.setChecked(draftCached[0]);
-        LinearLayout.LayoutParams checkLp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        checkLp.topMargin = dp(activity, 12);
-        cachedCheck.setLayoutParams(checkLp);
-        cachedCheck.setOnCheckedChangeListener((buttonView, isChecked) -> draftCached[0] = isChecked);
-        root.addView(cachedCheck);
-
-        // Keyword input
-        root.addView(sectionLabel(activity, "Keyword (e.g. HEVC, REMUX, ATMOS)"));
+        // Keywords input
+        root.addView(sectionLabel(activity, "Keywords"));
         EditText kwInput = new EditText(activity);
         kwInput.setSingleLine(true);
         kwInput.setInputType(InputType.TYPE_CLASS_TEXT);
-        kwInput.setHint("Optional words to require");
+        kwInput.setImeOptions(EditorInfo.IME_ACTION_DONE);
+        kwInput.setHint("e.g. HEVC, REMUX, ATMOS");
         kwInput.setHintTextColor(Color.parseColor("#8A92A0"));
         kwInput.setTextColor(Color.WHITE);
         kwInput.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         kwInput.setText(keyword);
+        kwInput.setSelection(kwInput.getText().length());
         kwInput.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 10));
         GradientDrawable inputBg = new GradientDrawable();
         inputBg.setColor(Color.parseColor("#222732"));
         inputBg.setCornerRadius(dp(activity, 10));
         inputBg.setStroke(dp(activity, 1), Color.parseColor("#343C4A"));
         kwInput.setBackground(inputBg);
+        kwInput.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                String next = s == null ? "" : s.toString().trim();
+                if (!next.equals(keyword)) {
+                    keyword = next;
+                    applyChanges(activity);
+                }
+            }
+        });
         root.addView(kwInput);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.addView(root);
 
-        AlertDialog dialog = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+        final AlertDialog dialog = new AlertDialog.Builder(activity, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Filter Streams")
                 .setView(scroll)
-                .setPositiveButton("Apply", (d, which) -> {
-                    selectedResolution = draftRes[0];
-                    selectedMaxSize = draftSize[0];
-                    selectedHdr = draftHdr[0];
-                    cachedOnly = draftCached[0];
-                    keyword = kwInput.getText() == null ? "" : kwInput.getText().toString().trim();
-                    savePrefs(activity);
-                    triggerRefresh();
-                    StreamFilterOverlay.refreshPillLabel();
-                    if (hasActiveFilter() && lastTotalCount > 0 && lastKeptCount == 0) {
-                        Toast.makeText(activity, "0 of " + lastTotalCount + " streams match filter", Toast.LENGTH_SHORT).show();
-                    }
-                })
                 .setNeutralButton("Reset", (d, which) -> {
                     selectedResolution = Resolution.ALL;
                     selectedMaxSize = MaxSize.UNLIMITED;
                     selectedHdr = HdrMode.ANY;
-                    cachedOnly = false;
                     keyword = "";
-                    savePrefs(activity);
-                    triggerRefresh();
-                    StreamFilterOverlay.refreshPillLabel();
+                    applyChanges(activity);
                     Toast.makeText(activity, "Stream filters reset", Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton("Cancel", null)
                 .create();
+
+        kwInput.setOnEditorActionListener((v, actionId, event) -> {
+            if (actionId == EditorInfo.IME_ACTION_DONE) {
+                dialog.dismiss();
+                return true;
+            }
+            return false;
+        });
 
         dialog.show();
         if (dialog.getWindow() != null) {
