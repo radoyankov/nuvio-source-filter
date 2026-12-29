@@ -1,18 +1,23 @@
-# 👋🧩 Morphe Patches template
+# 🧩 Nuvio Source Filter (Morphe Patches)
 
-Template repository for Morphe Patches.
+Morphe patches for **Nuvio Mobile** (`com.nuvio.app`).
 
 ## ❓ About
 
-Patches for apps I like.
+Adds an on-the-fly **Stream Filter** floating button and dialog to Nuvio's movie and TV episode stream selection screen (phone, tablet, and in-player switcher) supporting:
 
-<!-- TODO: Update this about section with a brief introduction/summary about this repo and what it offers. -->
+- **Resolution** (`All`, `4K / 2160p`, `1080p`, `720p`, `480p / SD`)
+- **Max file size** (`Any`, `≤ 2 GB` to `≤ 50 GB`)
+- **Dynamic range** (`Any`, `HDR / DV`, `SDR Only`)
+- **Cached debrid streams only**
+- **Keyword filter** (e.g. `HEVC`, `REMUX`, `ATMOS`)
+- **Persistent preferences** saved across sessions with instant in-place filtering
 
 ### How to use these patches
 
-Click the button below, or manually add this repo url to Morphe Manager: https://github.com/xyz-user/xyz-patches
+Click the button below, or manually add this repo URL to Morphe Manager: https://github.com/radoyankov/nuvio-source-filter
 
-<a href="https://morphe.software/add-source?github=xyz-user/xyz-patches">
+<a href="https://morphe.software/add-source?github=radoyankov/nuvio-source-filter">
   <img src=".github/assets/add-to-morphe.svg" alt="Add to Morphe" height="48">
 </a>
 
@@ -147,4 +152,4 @@ See the [Morphe documentation](https://github.com/MorpheApp/morphe-documentation
 
 ## 📜 License
 
-UserXYZ Patches are licensed under the [GNU General Public License v3.0](LICENSE)
+Nuvio Source Filter Patches are licensed under the [GNU General Public License v3.0](LICENSE)
