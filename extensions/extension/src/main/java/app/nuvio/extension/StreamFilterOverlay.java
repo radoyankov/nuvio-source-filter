@@ -18,7 +18,7 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 /**
- * Displays a floating Filter pill button directly below the addon sources row on Nuvio's
+ * Displays a floating Filter pill button in the top bar on Nuvio's
  * StreamsScreen, without modifying Compose compiler output.
  */
 @SuppressWarnings("unused")
@@ -109,10 +109,11 @@ public final class StreamFilterOverlay {
     }
 
     private static TextView createAndAttachPill(final Activity activity) {
-        ViewGroup content = activity.findViewById(android.R.id.content);
-        if (content == null) {
+        View decor = activity.getWindow().getDecorView();
+        if (!(decor instanceof ViewGroup)) {
             return null;
         }
+        ViewGroup content = (ViewGroup) decor;
 
         final TextView pill = new TextView(activity);
         pill.setGravity(Gravity.CENTER);
@@ -130,10 +131,10 @@ public final class StreamFilterOverlay {
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
                 dp(activity, 34),
-                Gravity.TOP | Gravity.START
+                Gravity.TOP | Gravity.RIGHT
         );
-        lp.leftMargin = dp(activity, 16);
-        lp.topMargin = dp(activity, 250);
+        lp.rightMargin = dp(activity, 16);
+        lp.topMargin = dp(activity, 11);
         content.addView(pill, lp);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
@@ -142,6 +143,7 @@ public final class StreamFilterOverlay {
                 return insets;
             });
         }
+        pill.post(() -> updateTopMargin(activity, pill));
         return pill;
     }
 
@@ -188,7 +190,16 @@ public final class StreamFilterOverlay {
                 topInset = activity.getResources().getDimensionPixelSize(resId);
             }
         }
-        int newTop = topInset + dp(activity, 250);
+        // Margins are relative to the parent. Convert the desired screen Y
+        // coordinate to that space so the status bar is only counted once.
+        View parent = pill.getParent() instanceof View ? (View) pill.getParent() : null;
+        if (parent == null || !parent.isLaidOut()) {
+            return;
+        }
+        int[] parentPosition = new int[2];
+        parent.getLocationOnScreen(parentPosition);
+        int newTop = Math.max(0, topInset + dp(activity, 11)
+                - parentPosition[1] - parent.getPaddingTop());
         if (lp.topMargin != newTop) {
             lp.topMargin = newTop;
             pill.setLayoutParams(lp);
