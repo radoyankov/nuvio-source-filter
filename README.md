@@ -4,14 +4,13 @@ Morphe patches for **Nuvio Mobile** (`com.nuvio.app`).
 
 ## ❓ About
 
-Adds an on-the-fly **Stream Filter** floating button and dialog to Nuvio's movie and TV episode stream selection screen (phone, tablet, and in-player switcher) supporting:
+Adds an on-the-fly **Stream Filter** pill button below the addon sources row on Nuvio's movie and TV episode stream selection screen (phone, tablet, and in-player switcher) supporting:
 
 - **Resolution** (`All`, `4K / 2160p`, `1080p`, `720p`, `480p / SD`)
-- **Max file size** (`Any`, `≤ 2 GB` to `≤ 50 GB`)
-- **Dynamic range** (`Any`, `HDR / DV`, `SDR Only`)
-- **Cached debrid streams only**
-- **Keyword filter** (e.g. `HEVC`, `REMUX`, `ATMOS`)
-- **Persistent preferences** saved across sessions with instant in-place filtering
+- **Max file size** (`Any Size`, `≤ 2 GB` to `≤ 50 GB`)
+- **HDR** (`Any`, `HDR / DV`, `SDR Only`)
+- **Keywords** (e.g. `HEVC`, `REMUX`, `ATMOS`)
+- **Instant filtering & persistent preferences** applied as soon as you select an option
 
 ### How to use these patches
 

@@ -18,8 +18,8 @@ import android.widget.TextView;
 import java.lang.ref.WeakReference;
 
 /**
- * Displays a floating Filter pill button in the top-right corner of Nuvio's StreamsScreen,
- * matching Nuvio's native top-left back button styling without modifying Compose compiler output.
+ * Displays a floating Filter pill button directly below the addon sources row on Nuvio's
+ * StreamsScreen, without modifying Compose compiler output.
  */
 @SuppressWarnings("unused")
 public final class StreamFilterOverlay {
@@ -129,11 +129,11 @@ public final class StreamFilterOverlay {
 
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT,
-                dp(activity, 40),
-                Gravity.TOP | Gravity.END
+                dp(activity, 34),
+                Gravity.TOP | Gravity.START
         );
-        lp.rightMargin = dp(activity, 12);
-        lp.topMargin = dp(activity, 40);
+        lp.leftMargin = dp(activity, 16);
+        lp.topMargin = dp(activity, 250);
         content.addView(pill, lp);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.KITKAT_WATCH) {
@@ -149,7 +149,7 @@ public final class StreamFilterOverlay {
         boolean active = StreamFilterHelper.hasActiveFilter();
         pill.setText(StreamFilterHelper.getBadgeText());
         GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(dp(activity, 20));
+        bg.setCornerRadius(dp(activity, 17));
         if (active) {
             bg.setColor(Color.parseColor("#E6F2F4F8"));
             bg.setStroke(dp(activity, 1), Color.parseColor("#FFFFFFFF"));
@@ -188,7 +188,7 @@ public final class StreamFilterOverlay {
                 topInset = activity.getResources().getDimensionPixelSize(resId);
             }
         }
-        int newTop = topInset + dp(activity, 8);
+        int newTop = topInset + dp(activity, 250);
         if (lp.topMargin != newTop) {
             lp.topMargin = newTop;
             pill.setLayoutParams(lp);
