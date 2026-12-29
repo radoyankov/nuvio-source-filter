@@ -20,6 +20,7 @@ import com.android.tools.smali.dexlib2.iface.reference.MethodReference
 import com.android.tools.smali.dexlib2.iface.reference.TypeReference
 
 private const val EXT_HELPER = "Lapp/nuvio/extension/StreamFilterHelper;"
+private const val EXT_COMPOSE = "Lapp/nuvio/extension/StreamFilterCompose;"
 private const val EXT_OVERLAY = "Lapp/nuvio/extension/StreamFilterOverlay;"
 private const val ITEM_BRIDGE = "Lapp/nuvio/extension/StreamItemBridge;"
 private const val GROUP_BRIDGE = "Lapp/nuvio/extension/StreamGroupBridge;"
@@ -343,30 +344,75 @@ val streamFilterPatch = patch(
             """.trimIndent(),
         )
 
-        // Hide the floating Filter pill whenever StreamsRepository cancels or clears streams.
-        val repoCleanupMethods = repoMutable.methods.filter { method ->
-            AccessFlags.STATIC.isSet(method.accessFlags) &&
-                method.returnType == "V" &&
-                method.parameterTypes.isEmpty() &&
+        // Add an icon chip immediately before the refresh chip inside the
+        // existing horizontally scrolling Compose row.
+        val chipClass = mutableClassDefBy(StreamSourceChipFingerprint.classDef)
+        val chip = chipClass.methods.single { method ->
+            method.name == StreamSourceChipFingerprint.originalMethod.name &&
+                method.parameterTypes == StreamSourceChipFingerprint.originalMethod.parameterTypes
+        }
+        val iconType = chip.parameterTypes[1].toString()
+        val refresh = chipClass.methods.singleOrNull { method ->
+            method.returnType == "V" && method.parameterTypes.size == 4 &&
+                method.parameterTypes[0] == "Z" &&
                 method.implementation?.instructions?.any { insn ->
                     val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
-                    ref?.name == "setLocalPluginSearchPaused"
+                    ref?.definingClass == chip.definingClass && ref.name == chip.name &&
+                        ref.parameterTypes == chip.parameterTypes
                 } == true
+        } ?: throw PatchException("Could not locate the source refresh chip.")
+        val actionType = refresh.parameterTypes[1].toString()
+        val iconCall = refresh.implementation!!.instructions.indexOfFirst { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            insn.opcode == Opcode.INVOKE_STATIC && ref?.returnType == iconType
         }
-        for (cleanup in repoCleanupMethods) {
-            cleanup.addInstructions(
-                0,
-                """
-                    invoke-static {}, $EXT_OVERLAY->onStreamListHidden()V
-                """.trimIndent(),
-            )
+        if (iconCall < 0 || refresh.implementation!!.instructions[iconCall + 1].opcode != Opcode.MOVE_RESULT_OBJECT) {
+            throw PatchException("Could not locate the refresh icon.")
         }
-
-        // 6. Show the floating Filter pill when StreamsScreenKt.StreamList composes.
-        StreamsScreenStreamListFingerprint.method.addInstructions(
+        val iconRegister = (refresh.implementation!!.instructions[iconCall + 1] as OneRegisterInstruction).registerA
+        val descriptionCall = refresh.implementation!!.instructions.indexOfFirst { insn ->
+            val ref = (insn as? ReferenceInstruction)?.reference as? MethodReference
+            insn.opcode == Opcode.INVOKE_STATIC && ref?.returnType == "Ljava/lang/String;"
+        }
+        if (descriptionCall <= iconCall ||
+            refresh.implementation!!.instructions[descriptionCall + 1].opcode != Opcode.MOVE_RESULT_OBJECT
+        ) {
+            throw PatchException("Could not locate the refresh accessibility description.")
+        }
+        val descriptionRegister = (refresh.implementation!!.instructions[descriptionCall + 1] as OneRegisterInstruction).registerA
+        refresh.addInstructions(
+            descriptionCall + 2,
+            """
+                invoke-static { p1, v$descriptionRegister }, $EXT_COMPOSE->filterDescription(Ljava/lang/Object;Ljava/lang/String;)Ljava/lang/String;
+                move-result-object v$descriptionRegister
+            """.trimIndent(),
+        )
+        refresh.addInstructions(
+            iconCall + 2,
+            """
+                invoke-static { p1, v$iconRegister }, $EXT_COMPOSE->filterIcon(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+                move-result-object v$iconRegister
+                check-cast v$iconRegister, $iconType
+            """.trimIndent(),
+        )
+        // Reuse the refresh composable for a separate, icon-only chip. Its
+        // callback identifies the filter instance and opens the filter dialog.
+        refresh.addInstructions(
             0,
             """
-                invoke-static {}, $EXT_OVERLAY->onStreamListVisible()V
+                move-object/from16 v0, p1
+                invoke-static { v0 }, $EXT_COMPOSE->isFilterAction(Ljava/lang/Object;)Z
+                move-result v0
+                if-nez v0, :render_refresh
+                const-class v1, $actionType
+                invoke-static { v1 }, $EXT_COMPOSE->getFilterAction(Ljava/lang/Class;)Ljava/lang/Object;
+                move-result-object v1
+                check-cast v1, $actionType
+                move-object/from16 v2, p2
+                const/4 v0, 0x0
+                const/4 v3, 0x0
+                invoke-static { v0, v1, v2, v3 }, ${refresh.definingClass}->${refresh.name}(Z${actionType}${refresh.parameterTypes[2]}I)V
+                :render_refresh
             """.trimIndent(),
         )
 
@@ -386,52 +432,5 @@ val streamFilterPatch = patch(
             """.trimIndent(),
         )
 
-        // 8. Hide the floating Filter pill on any navigation away from StreamRoute (including system Back).
-        val streamRouteType = StreamRouteToStringFingerprint.classDef.type
-        val playerRouteType = PlayerRouteToStringFingerprint.classDef.type
-        val partyRouteType = PartyRouteToStringFingerprint.classDef.type
-        var routeHookTarget: Pair<ClassDef, Method>? = null
-        classDefForEach { classDef ->
-            if (routeHookTarget != null) return@classDefForEach
-            for (method in classDef.methods) {
-                if (method.name != "invokeSuspend") continue
-                val insns = method.implementation?.instructions ?: continue
-                var hasStream = false
-                var hasPlayer = false
-                var hasParty = false
-                for (insn in insns) {
-                    if (insn.opcode == Opcode.INSTANCE_OF) {
-                        val t = ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type
-                        when (t) {
-                            streamRouteType -> hasStream = true
-                            playerRouteType -> hasPlayer = true
-                            partyRouteType -> hasParty = true
-                        }
-                    }
-                }
-                if (hasStream && hasPlayer && hasParty) {
-                    routeHookTarget = classDef to method
-                    break
-                }
-            }
-        }
-        routeHookTarget?.let { (cls, method) ->
-            val mutableMethod = mutableClassDefBy(cls).methods.single {
-                it.name == method.name && it.parameterTypes == method.parameterTypes
-            }
-            val instanceOfIdx = mutableMethod.implementation!!.instructions.indexOfFirst { insn ->
-                insn.opcode == Opcode.INSTANCE_OF &&
-                    ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == streamRouteType
-            }
-            if (instanceOfIdx >= 0) {
-                val resReg = (mutableMethod.implementation!!.instructions[instanceOfIdx] as TwoRegisterInstruction).registerA
-                mutableMethod.addInstructions(
-                    instanceOfIdx + 1,
-                    """
-                        invoke-static/range { v$resReg .. v$resReg }, $EXT_OVERLAY->onRouteChanged(Z)V
-                    """.trimIndent(),
-                )
-            }
-        }
     }
 }
