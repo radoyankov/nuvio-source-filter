@@ -12,6 +12,10 @@ import java.util.ArrayList;
 public final class StreamFilterCompose {
     private static Object action;
     private static Object icon;
+    private static volatile int sheetColor = 0xff1a1a1a;
+    private static volatile int chipColor = 0xff222222;
+    private static volatile int accentColor = 0xfff5f5f5;
+    private static volatile int onAccentColor = 0xff111111;
 
     private StreamFilterCompose() {}
 
@@ -81,4 +85,23 @@ public final class StreamFilterCompose {
     public static String filterDescription(Object action, String refreshDescription) {
         return isFilterAction(action) ? "Filter streams" : refreshDescription;
     }
+
+    // Capture the active Material color scheme while the source chips compose.
+    public static void captureTheme(Object scheme) {
+        try {
+            Object colors = scheme.getClass().getField("a").get(scheme);
+            Class<?> type = colors.getClass();
+            accentColor = (int) (type.getField("a").getLong(colors) >>> 32);
+            onAccentColor = (int) (type.getField("b").getLong(colors) >>> 32);
+            sheetColor = (int) (type.getField("p").getLong(colors) >>> 32);
+            chipColor = (int) (type.getField("r").getLong(colors) >>> 32);
+        } catch (ReflectiveOperationException | RuntimeException e) {
+            Log.w("StreamFilter", "Could not read the active Nuvio palette", e);
+        }
+    }
+
+    static int sheetColor() { return sheetColor; }
+    static int chipColor() { return chipColor; }
+    static int accentColor() { return accentColor; }
+    static int onAccentColor() { return onAccentColor; }
 }

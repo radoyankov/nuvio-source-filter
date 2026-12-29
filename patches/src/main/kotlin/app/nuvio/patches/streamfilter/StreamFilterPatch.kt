@@ -351,6 +351,21 @@ val streamFilterPatch = patch(
             method.name == StreamSourceChipFingerprint.originalMethod.name &&
                 method.parameterTypes == StreamSourceChipFingerprint.originalMethod.parameterTypes
         }
+        // Read the active Material color scheme from the source chip composition.
+        // Both selected and unselected branches obtain the same scheme.
+        val schemeCasts = chip.implementation!!.instructions.withIndex().filter { (_, insn) ->
+            insn.opcode == Opcode.CHECK_CAST &&
+                ((insn as? ReferenceInstruction)?.reference as? TypeReference)?.type == "Los5;"
+        }.map { (index, insn) -> index to (insn as OneRegisterInstruction).registerA }
+        if (schemeCasts.isEmpty()) throw PatchException("Could not locate the Nuvio color scheme.")
+        for ((index, register) in schemeCasts.asReversed()) {
+            chip.addInstructions(
+                index + 1,
+                """
+                    invoke-static/range { v$register .. v$register }, $EXT_COMPOSE->captureTheme(Ljava/lang/Object;)V
+                """.trimIndent(),
+            )
+        }
         val iconType = chip.parameterTypes[1].toString()
         val refresh = chipClass.methods.singleOrNull { method ->
             method.returnType == "V" && method.parameterTypes.size == 4 &&
